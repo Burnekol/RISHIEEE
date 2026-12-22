@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INOM NA! 🍺</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #12100e;
+      background-image: radial-gradient(circle at top, #2c1e12 0%, #0d0c0a 80%);
+      color: #f5f5f5;
+      font-family: 'Impact', 'Arial Black', sans-serif;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .card {
+      background: #1c1915;
+      border: 4px dashed #f59e0b;
+      border-radius: 16px;
+      padding: 40px 24px;
+      text-align: center;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 0 30px rgba(245, 158, 11, 0.25);
+      position: relative;
+      z-index: 2;
+    }
+
+    .beers {
+      font-size: 3.5rem;
+      margin-bottom: 12px;
+      display: inline-block;
+      animation: wobble 1.2s infinite ease-in-out;
+    }
+
+    h1 {
+      font-size: 3.2rem;
+      color: #fbbf24;
+      text-shadow: 3px 3px 0px #78350f, -2px -2px 0px #000;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+
+    p {
+      font-family: 'Courier New', Courier, monospace;
+      color: #d6d3d1;
+      font-size: 1rem;
+      font-weight: bold;
+      margin-bottom: 28px;
+    }
+
+    .tagay-btn {
+      background: #f59e0b;
+      color: #12100e;
+      border: 3px solid #fef08a;
+      padding: 15px 32px;
+      font-size: 1.4rem;
+      font-family: 'Impact', 'Arial Black', sans-serif;
+      letter-spacing: 1.5px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #92400e;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .tagay-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #92400e;
+    }
+
+    /* Popup Modal */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .popup-box {
+      background: #231f1a;
+      border: 4px solid #ef4444;
+      border-radius: 14px;
+      padding: 32px 24px;
+      text-align: center;
+      max-width: 310px;
+      width: 100%;
+      box-shadow: 0 0 25px rgba(239, 68, 68, 0.4);
+      animation: slam 0.25s ease-out;
+    }
+
+    .popup-box h2 {
+      color: #fbbf24;
+      font-size: 2.2rem;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .popup-box p {
+      margin-bottom: 20px;
+      color: #fca5a5;
+    }
+
+    .close-btn {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 10px 26px;
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: bold;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: rotate(-8deg); }
+      50% { transform: rotate(8deg); }
+    }
+
+    @keyframes slam {
+      from { transform: scale(1.3); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="beers">🍺🍻🍺</div>
+    <h1>INOM NA!</h1>
+    <p>Bawal tumanggi, leleegan ni RIXSON! 🥃🔥</p>
+    <button class="tagay-btn" onclick="openPopup()">TAGAY NA 🍻</button>
+  </div>
+
+  <div class="overlay" id="popupOverlay" onclick="closePopup()">
+    <div class="popup-box" onclick="event.stopPropagation()">
+      <h2>SHOT PUNO! 🍺</h2>
+      <p>Walang uuwi TANGINANYO!</p>
+      <button class="close-btn" onclick="closePopup()">G NA! 🤘</button>
+    </div>
+  </div>
+
+  <script>
+    function openPopup() {
+      document.getElementById('popupOverlay').classList.add('show');
+    }
+
+    function closePopup() {
+      document.getElementById('popupOverlay').classList.remove('show');
+    }
+  </script>
+
+</body>
+</html>
