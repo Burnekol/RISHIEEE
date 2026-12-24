@@ -16,16 +16,17 @@ main{max-width:34rem;margin:auto;padding:2rem 1rem 4rem;position:relative}
 h1,h2,.hand{font-family:Caveat,cursive;line-height:1.1}
 h1{font-size:2.8rem;margin:1rem 0}
 button{font:inherit;cursor:pointer;border:1px solid var(--gold);background:none;color:var(--text);border-radius:2rem;padding:.3rem 1.1rem;margin:.25rem}
-button:focus-visible,svg:focus-visible{outline:3px solid var(--gold)}
+button:focus-visible,#tree:focus-visible{outline:3px solid var(--gold)}
 #env{display:block;width:100%;aspect-ratio:3/2;border:0;border-radius:6px;padding:0;margin:2rem 0 1rem;position:relative;background:linear-gradient(to bottom right,transparent 49.7%,#f4a9c2 50%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 49.7%,#f4a9c2 50%) right/50% 100% no-repeat,#ffc4d8}
 #flap{position:absolute;inset:0 0 40%;background:#ee8fb0;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .7s}
 #seal{position:absolute;left:50%;top:60%;translate:-50% -50%;width:4.5rem;height:4.5rem;border-radius:50%;background:var(--red);color:var(--gold);font-size:2rem;line-height:4.5rem;box-shadow:inset 0 0 0 5px #0003;transition:.4s}
 .opening #flap{transform:rotateX(180deg)}
 .opening #seal{scale:1.6;opacity:0}
-article{background:#ffd6e4;color:var(--ink);text-align:left;padding:2rem 1.6rem;border-top:10px solid var(--red);border-radius:4px;animation:rise .8s}
+article{background:#ffd6e4;color:var(--ink);text-align:left;padding:2rem 1.6rem;border-top:10px solid var(--red);border-radius:4px;animation:fadein 1s ease both}
+article>*{animation:fadein 2.5s ease-in both}
+article>:nth-child(1){animation-delay:.8s}article>:nth-child(2){animation-delay:2s}article>:nth-child(3){animation-delay:3.5s}article>:nth-child(4){animation-delay:5.5s}article>:nth-child(5){animation-delay:7.5s}article>:nth-child(6){animation-delay:9.5s}article>:nth-child(7){animation-delay:11s}
 article h2{font-size:2.2rem;margin:0;color:var(--red)}
 .hand{font-size:2rem;text-align:right}
-@keyframes rise{from{transform:translateY(4rem);opacity:0}}
 [hidden]{display:none!important}
 #tree{width:100%;max-width:20rem;cursor:pointer;touch-action:manipulation}
 #flower{display:block;width:100%;max-width:20rem;margin:auto;border:0;padding:0}
@@ -48,7 +49,7 @@ main button:not(#env,#flower){background:#a4243b;color:#fff}
 #bloom{animation:fadein 1s ease both}
 #pad{display:grid;grid-template-columns:repeat(3,4.5rem);gap:.6rem;justify-content:center;touch-action:manipulation}
 main #pad button{height:4.5rem;margin:0;padding:0;border-radius:50%;font-size:1.7rem;background:#ffc4d8;color:#2b2320}
-canvas{position:fixed;inset:0;pointer-events:none;z-index:5}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:5}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -86,12 +87,7 @@ canvas{position:fixed;inset:0;pointer-events:none;z-index:5}
 </article>
 <h2>Now light up the tree</h2>
 <p id="msg" aria-live="polite">Tap the tree to hang 10 ornaments.</p>
-<svg id="tree" viewBox="0 0 200 230" tabindex="0" role="button" aria-label="Hang an ornament">
-<path d="M88 190h24v30H88z" fill="#7a4a2b"/>
-<path d="M100 25 145 90h-20l42 55h-25l45 50H13l45-50H33l42-55H55Z" fill="#2f7d52"/>
-<g id="balls"></g>
-<text id="star" x="100" y="36" font-size="36" text-anchor="middle" fill="#8aa">★</text>
-</svg>
+<canvas id="tree" width="640" height="720" tabindex="0" role="button" aria-label="Hang an ornament"></canvas>
 <div><button id="music">Play jingle</button><button id="snowbtn">Stop snow</button><button id="again">Read again from the start</button></div>
 </section>
 </main>
@@ -127,20 +123,68 @@ $('blooms').innerHTML='<defs>'+grad('outer','#e0578a','#ffc4d8')+grad('mid','#c9
 $('flower').onclick=()=>{$('flower').classList.add('open');setTimeout(()=>{$('bloom').hidden=true;$('start').hidden=false},900)};
 $('env').onclick=()=>{$('env').classList.add('opening');setTimeout(()=>{$('start').hidden=true;$('inside').hidden=false;scrollTo(0,0)},800)};
 
-const spots=[[100,62],[82,85],[115,100],[75,125],[130,135],[100,145],[60,175],[92,180],[125,170],[152,184]];
-const cols=['#e63950','#f2c14e','#6ec6e8','#fbf7ec'];
 let n=0;
+let sparks=[],shows=[];
+function audio(){const A=window.AudioContext||window.webkitAudioContext;if(A){ac=ac||new A();ac.resume()}}
+function noise(t,len,vol,type,freq){
+ const b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+ src.buffer=b;f.type=type;f.frequency.value=freq;
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+ src.connect(f).connect(g).connect(ac.destination);src.start(t);
+}
+function boom(){
+ if(!ac)return;const t=ac.currentTime;
+ noise(t,.7,.5,'lowpass',600);
+ for(let i=0;i<12;i++)noise(t+.15+Math.random()*.6,.04,.12,'highpass',2500);
+}
+const hues=['#ff4d5e','#ffd166','#4ee08a','#6ec6ff','#ff9ecb','#c99bff','#ffffff'];
+const pick=()=>hues[Math.random()*hues.length|0];
+function burst(){
+ const x0=innerWidth*(.15+Math.random()*.7),top=innerHeight*(.12+Math.random()*.3);
+ sparks.push({rocket:true,x:x0,y:innerHeight,vx:0,vy:(top-innerHeight)/36,top,life:1,c:'#ffe3a3',tail:[]});
+}
+function explode(r){
+ boom();
+ const c1=pick(),c2=pick();
+ const ring=(count,speed,c,extra)=>{for(let i=0;i<count;i++){const a=i/count*6.283+Math.random()*.1,v=speed*(.85+Math.random()*.3);sparks.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,c,tail:[],...extra})}};
+ ring(48,5,c1);ring(30,3,c2);ring(16,1.4,'#fff',{glitter:true});
+ sparks.push({flash:true,x:r.x,y:r.y,vx:0,vy:0,life:.25,c:c1,tail:[]});
+}
+function fireworks(){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ audio();
+ for(let i=0;i<14;i++)shows.push(setTimeout(burst,i*1000));
+}
 function hang(){
  if(n>=10)return;
- const [x,y]=spots[n],c=document.createElementNS('http://www.w3.org/2000/svg','circle');
- c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',8);c.setAttribute('fill',cols[n%4]);
- $('balls').append(c);n++;
+ n++;
  if(n<10)$('msg').textContent=(10-n)+' to go.';
- else{$('star').setAttribute('fill','#f2c14e');$('msg').textContent='The star is lit! Make a wish. Merry Christmas! 🎄'}
+ else{$('msg').textContent='The star is lit! Make a wish. Merry Christmas! 🎄';fireworks()}
 }
 $('tree').onclick=hang;
 $('tree').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hang()}};
-$('again').onclick=()=>{n=0;$('balls').innerHTML='';$('star').setAttribute('fill','#8aa');$('msg').textContent='Tap the tree to hang 10 ornaments.';$('env').classList.remove('opening');$('inside').hidden=true;$('flower').classList.remove('open');$('bloom').hidden=false;scrollTo(0,0)};
+$('again').onclick=()=>{shows.forEach(clearTimeout);shows=[];sparks=[];n=0;$('msg').textContent='Tap the tree to hang 10 ornaments.';$('env').classList.remove('opening');$('inside').hidden=true;$('flower').classList.remove('open');$('bloom').hidden=false;scrollTo(0,0)};
+
+const tc=$('tree').getContext('2d');tc.scale(2,2);
+const needles=Array.from({length:1800},(_,i)=>{const h=Math.sqrt((i+1)/1800),tier=.6+.4*((h*5)%1||1);return{h,a:i*2.39996,r:h*125*tier*(.85+Math.random()*.2),g:Math.random()}});
+const balls=Array.from({length:10},(_,i)=>{const h=.22+i*.077;return{h,a:i*2.39996,r:h*125*(.6+.4*((h*5)%1))+6,c:['#e63950','#f2c14e','#6ec6e8','#fbf7ec'][i%4]}});
+const bulbs=Array.from({length:70},(_,k)=>{const h=.12+k/70*.86;return{h,a:h*38,r:h*125*(.6+.4*((h*5)%1||1))+5,l:['#ff4d5e','#ffd166','#4ee08a','#6ec6ff'][k%4],k}});
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function spin(ms){
+ const rot=still?0:(ms||0)/2500;
+ tc.clearRect(0,0,320,360);
+ tc.fillStyle='#7a4a2b';tc.fillRect(148,300,24,45);
+ const at=o=>{const z=Math.cos(o.a+rot);return{o,z:z*o.r,d:z,x:160+Math.sin(o.a+rot)*o.r,y:45+o.h*255+z*o.r*.16}};
+ [...needles,...bulbs,...balls.slice(0,n)].map(at).sort((p,q)=>p.z-q.z).forEach(({o,d,x,y})=>{
+  if(o.l){const on=still||Math.sin((ms||0)/250+o.k*1.7)>-.3;tc.fillStyle=o.l;tc.globalAlpha=on?1:.4;tc.shadowColor=o.l;tc.shadowBlur=on?14:0;tc.beginPath();tc.arc(x,y,3.5,0,7);tc.fill();tc.globalAlpha=1;tc.shadowBlur=0}
+  else if(o.c){const g=tc.createRadialGradient(x-3,y-3,1,x,y,10);g.addColorStop(0,'#fff');g.addColorStop(.35,o.c);g.addColorStop(1,'#401018');tc.fillStyle=g;tc.beginPath();tc.arc(x,y,9,0,7);tc.fill()}
+  else{tc.strokeStyle=`hsl(145 50% ${18+d*9+o.g*14}%)`;tc.lineWidth=3;tc.lineCap='round';tc.beginPath();tc.moveTo(x-Math.sin(o.a+rot)*9,y-7);tc.lineTo(x,y+3);tc.stroke()}
+ });
+ tc.fillStyle=n<10?'#8aa':'#f2c14e';tc.shadowColor='#f2c14e';tc.shadowBlur=n<10?0:25;tc.font='44px serif';tc.textAlign='center';tc.fillText('★',160,55);tc.shadowBlur=0;
+ requestAnimationFrame(spin);
+})();
 
 let ac;
 $('music').onclick=()=>{
@@ -160,6 +204,23 @@ function size(){cv.width=innerWidth;cv.height=innerHeight}size();onresize=size;
 (function draw(){
  x.clearRect(0,0,cv.width,cv.height);
  if(snowing){x.fillStyle='#fffc';flakes.forEach(f=>{f.y=(f.y+f.r*.0006)%1;x.beginPath();x.arc(f.x*cv.width+Math.sin(f.y*20)*8,f.y*cv.height,f.r,0,7);x.fill()})}
+ x.globalCompositeOperation='lighter';x.lineCap='round';
+ const born=[];
+ sparks=sparks.filter(p=>{
+  p.tail.push([p.x,p.y]);if(p.tail.length>7)p.tail.shift();
+  p.x+=p.vx;p.y+=p.vy;
+  if(p.rocket){if(p.y<=p.top){born.push(p);return false}}
+  else if(p.flash)p.life-=.02;
+  else{p.vx*=.96;p.vy=p.vy*.96+.05;p.life-=.011}
+  if(p.life<=0)return false;
+  x.globalAlpha=Math.min(1,p.life);x.fillStyle=x.strokeStyle=p.c;
+  if(p.flash){x.beginPath();x.arc(p.x,p.y,70*(1.2-p.life*4),0,7);x.fill();return true}
+  x.lineWidth=2;x.beginPath();p.tail.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.lineTo(p.x,p.y);x.globalAlpha*=.55;x.stroke();
+  x.globalAlpha=p.glitter&&Math.random()<.5?0:Math.min(1,p.life);x.beginPath();x.arc(p.x,p.y,p.glitter?2:2.6,0,7);x.fill();
+  return true;
+ });
+ born.forEach(explode);
+ x.globalAlpha=1;x.globalCompositeOperation='source-over';
  requestAnimationFrame(draw);
 })();
 const label=()=>$('snowbtn').textContent=snowing?'Stop snow':'Let it snow';
